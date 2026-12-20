@@ -107,6 +107,100 @@ class FiltroApoyosTest {
     }
 
     @Test
+    fun buscaIgnorandoTildesYMayusculas() {
+        val lista = listOf(
+            carta(1, "speed", 3, "Pokémon Trainer"),
+            carta(2, "speed", 3, "Gold Ship"),
+        )
+        assertEquals(
+            listOf(1),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "pokemon")).map { it.supportId },
+        )
+        assertEquals(
+            listOf(1),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "POKÉMON")).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun buscaIgnorandoPuntuacionYConTokensEnOtroOrden() {
+        val lista = listOf(
+            carta(1, "speed", 3, "T.M. Opera O", "[Festival]"),
+            carta(2, "speed", 3, "Gold Ship", "[Festival]"),
+        )
+        assertEquals(
+            listOf(1),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "tm opera")).map { it.supportId },
+        )
+        assertEquals(
+            listOf(2),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "ship gold")).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun buscaNombresCompactosYConErratas() {
+        assertEquals(
+            listOf(10003),
+            filtrarApoyos(cartas, FiltroApoyos(consulta = "tokaiteio")).map { it.supportId },
+        )
+        assertEquals(
+            listOf(20001),
+            filtrarApoyos(cartas, FiltroApoyos(consulta = "goldship")).map { it.supportId },
+        )
+        assertEquals(
+            listOf(20001),
+            filtrarApoyos(cartas, FiltroApoyos(consulta = "gld ship")).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun buscaJaponesSinEspacios() {
+        val japonesa = carta(1, "speed", 3, "Special Week").copy(
+            name = mapOf("ja" to "スペシャルウィーク"),
+        )
+        assertEquals(
+            listOf(1),
+            filtrarApoyos(listOf(japonesa), FiltroApoyos(consulta = "スペシャル")).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun conConsultaLaRelevanciaMandaSobreLasEstrellas() {
+        /* La coincidencia exacta del nombre (3★) va antes que una parcial (1★)
+           aunque el orden de estrellas pondría primero la de 1★. */
+        val lista = listOf(
+            carta(2, "speed", 1, "Golden Ship"),
+            carta(1, "speed", 3, "Gold Ship"),
+        )
+        assertEquals(
+            listOf(2, 1),
+            filtrarApoyos(lista, FiltroApoyos()).map { it.supportId },
+        )
+        assertEquals(
+            listOf(1, 2),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "gold ship")).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun conLaMismaRelevanciaDesempataElOrdenDeSiempre() {
+        val lista = listOf(
+            carta(1, "speed", 3, "Gold Ship"),
+            carta(2, "speed", 1, "Golden Ship"),
+        )
+        assertEquals(
+            listOf(2, 1),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "ship")).map { it.supportId },
+        )
+        assertEquals(
+            listOf(1, 2),
+            filtrarApoyos(lista, FiltroApoyos(consulta = "ship", descendente = true))
+                .map { it.supportId },
+        )
+    }
+
+    @Test
     fun elFiltroSinGachaEscondeSoloLasDeGacha() {
         /* Misma rareza a propósito: así el orden es por id y el test no depende
            del orden por estrellas. */

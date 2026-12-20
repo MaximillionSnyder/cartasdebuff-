@@ -1,6 +1,8 @@
 package com.maximillionsnyder.cartasdebuff.ui.cards
 
 import com.maximillionsnyder.cartasdebuff.domain.CartaApoyo
+import com.maximillionsnyder.cartasdebuff.domain.ordenarPorPuntaje
+import com.maximillionsnyder.cartasdebuff.domain.puntajeBusqueda
 
 /* Filtros y orden de la pantalla de cartas de apoyo, sin dependencias de Android
    para poder cubrirlos con los tests unitarios. */
@@ -30,15 +32,22 @@ fun ordenApoyos(descendente: Boolean): Comparator<CartaApoyo> {
 
 fun filtrarApoyos(cartas: List<CartaApoyo>, filtro: FiltroApoyos): List<CartaApoyo> {
     val consulta = filtro.consulta.trim()
+    val orden = ordenApoyos(filtro.descendente)
     val filtradas = cartas.filter { carta ->
         val coincideTipo = filtro.tipo == "todos" || carta.type == filtro.tipo
         val coincideGacha = !filtro.sinGacha || carta.obtained != "gacha"
         val coincideEstrellas = filtro.estrellas == 0 || carta.rarity == filtro.estrellas
         val coincideGlobal = !filtro.soloGlobal || carta.lanzadaEnGlobal()
-        val coincideBusqueda = consulta.isBlank() ||
-            carta.name.values.any { it?.contains(consulta, ignoreCase = true) == true } ||
-            carta.title.values.any { it?.contains(consulta, ignoreCase = true) == true }
-        coincideTipo && coincideEstrellas && coincideGacha && coincideGlobal && coincideBusqueda
+        coincideTipo && coincideEstrellas && coincideGacha && coincideGlobal
     }
-    return filtradas.sortedWith(ordenApoyos(filtro.descendente))
+    if (consulta.isBlank()) return filtradas.sortedWith(orden)
+
+    /* Con texto de búsqueda manda la relevancia; a igualdad, el orden de
+       siempre (estrellas y, luego, id). */
+    val conPuntaje = filtradas.mapNotNull { carta ->
+        val puntaje = puntajeBusqueda(consulta, carta.name.values + carta.title.values)
+            ?: return@mapNotNull null
+        carta to puntaje
+    }
+    return ordenarPorPuntaje(conPuntaje, orden)
 }

@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.maximillionsnyder.cartasdebuff.domain.CartaPersonaje
 import com.maximillionsnyder.cartasdebuff.domain.Modelo
+import com.maximillionsnyder.cartasdebuff.domain.ordenarPorPuntaje
+import com.maximillionsnyder.cartasdebuff.domain.puntajeBusqueda
 import com.maximillionsnyder.cartasdebuff.ui.components.BarraDetalle
 import com.maximillionsnyder.cartasdebuff.ui.components.TarjetaApp
 import com.maximillionsnyder.cartasdebuff.ui.components.COLADOR_ES
@@ -75,18 +77,25 @@ fun PersonajesScreen(
     var filtrosAbiertos by rememberSaveable { mutableStateOf(false) }
 
     val consulta = busqueda.trim()
-    val filtradas = modelo.cartasPersonaje.filter { carta ->
+    /* Se filtra por estrellas y, si hay texto, por la búsqueda tolerante. El
+       puntaje se calcula una sola vez por carta y se conserva para ordenar. */
+    val resultados = modelo.cartasPersonaje.mapNotNull { carta ->
         val coincideEstrellas = estrellas == 0 || carta.rarity == estrellas
-        val coincideBusqueda = consulta.isBlank() ||
-            carta.name.values.any { it?.contains(consulta, ignoreCase = true) == true } ||
-            carta.title.values.any { it?.contains(consulta, ignoreCase = true) == true }
-        coincideEstrellas && coincideBusqueda
+        if (!coincideEstrellas) return@mapNotNull null
+        val puntaje = if (consulta.isBlank()) {
+            0
+        } else {
+            puntajeBusqueda(consulta, carta.name.values + carta.title.values)
+                ?: return@mapNotNull null
+        }
+        carta to puntaje
     }
 
-    val ordenadas = if (alfabetico) {
-        filtradas.sortedWith(compareBy(COLADOR_ES, { it.nombre(idioma) }))
-    } else {
-        filtradas
+    val ordenadas = when {
+        alfabetico -> resultados.map { it.first }
+            .sortedWith(compareBy(COLADOR_ES, { it.nombre(idioma) }))
+        consulta.isNotBlank() -> ordenarPorPuntaje(resultados, compareBy { it.cardId })
+        else -> resultados.map { it.first }
     }
 
     Column(Modifier.fillMaxSize()) {

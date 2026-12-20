@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.maximillionsnyder.cartasdebuff.domain.Modelo
 import com.maximillionsnyder.cartasdebuff.domain.etiquetaRareza
+import com.maximillionsnyder.cartasdebuff.domain.ordenarPorPuntaje
+import com.maximillionsnyder.cartasdebuff.domain.puntajeBusqueda
 import com.maximillionsnyder.cartasdebuff.ui.components.COLADOR_ES
 import com.maximillionsnyder.cartasdebuff.ui.components.CampoBusqueda
 import com.maximillionsnyder.cartasdebuff.ui.components.ChipFiltro
@@ -94,10 +96,10 @@ fun SkillsScreen(
     var filtrosAbiertos by rememberSaveable { mutableStateOf(false) }
 
     val consulta = busqueda.trim()
-    val filtradas = modelo.skills.filter { skill ->
-        val coincideBusqueda = consulta.isBlank() ||
-            skill.id.toString() == consulta ||
-            skill.name.values.any { it?.contains(consulta, ignoreCase = true) == true }
+    /* Se aplican los filtros de chips y, si hay texto, la búsqueda tolerante.
+       El puntaje se calcula una sola vez por skill y se conserva para ordenar
+       por relevancia. */
+    val resultados = modelo.skills.mapNotNull { skill ->
         val coincideRareza = when (rarezaFiltro) {
             "normal" -> skill.rarity == 1
             "rara" -> skill.rarity == 2
@@ -119,16 +121,27 @@ fun SkillsScreen(
             }
         }
         val coincideFavorito = !soloFavoritos || skill.id.toString() in favoritos
-        coincideBusqueda && coincideRareza && coincideDebuff && coincideEfecto &&
-            coincideLanzamiento && coincideFuente && coincideFavorito
+        if (!(coincideRareza && coincideDebuff && coincideEfecto &&
+                coincideLanzamiento && coincideFuente && coincideFavorito)) {
+            return@mapNotNull null
+        }
+        val puntaje = when {
+            consulta.isBlank() -> 0
+            /* El id exacto sigue funcionando como atajo y encabeza el resultado. */
+            skill.id.toString() == consulta -> Int.MAX_VALUE
+            else -> puntajeBusqueda(consulta, skill.name.values) ?: return@mapNotNull null
+        }
+        skill to puntaje
     }
 
     /* El orden de los datos originales no dice nada al usuario: poder ponerlo
-       alfabético (respetando acentos y ñ) ayuda a encontrar una skill. */
-    val ordenadas = if (alfabetico) {
-        filtradas.sortedWith(compareBy(COLADOR_ES, { it.nombre(idioma) }))
-    } else {
-        filtradas
+       alfabético (respetando acentos y ñ) ayuda a encontrar una skill. Si no
+       está alfabético y hay búsqueda, manda la relevancia y el id desempata. */
+    val ordenadas = when {
+        alfabetico -> resultados.map { it.first }
+            .sortedWith(compareBy(COLADOR_ES, { it.nombre(idioma) }))
+        consulta.isNotBlank() -> ordenarPorPuntaje(resultados, compareBy { it.id })
+        else -> resultados.map { it.first }
     }
 
     /* Cuántos filtros hay puestos: lo que muestra la pastilla del panel. */
