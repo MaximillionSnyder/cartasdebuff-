@@ -33,6 +33,7 @@ import com.maximillionsnyder.cartasdebuff.ui.components.ColoresGacha
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella2
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella3
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresGlobal
+import com.maximillionsnyder.cartasdebuff.ui.components.ColoresOrden
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresTodas
 import com.maximillionsnyder.cartasdebuff.ui.components.ContadorResultados
 import com.maximillionsnyder.cartasdebuff.ui.components.EstadoVacio
@@ -43,6 +44,7 @@ import com.maximillionsnyder.cartasdebuff.ui.components.EtiquetaTipoApoyo
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaApoyo
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaChips
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaSkill
+import com.maximillionsnyder.cartasdebuff.ui.components.GrupoFiltros
 import com.maximillionsnyder.cartasdebuff.ui.components.ImagenRemota
 import com.maximillionsnyder.cartasdebuff.ui.components.ListaConArriba
 import com.maximillionsnyder.cartasdebuff.ui.components.PanelFiltros
@@ -125,49 +127,73 @@ fun ApoyosScreen(
                 soloGlobal = false
             },
         ) {
-            FilaChips {
-                ChipFiltro(
-                    texto = t(TX_PANTALLAS, "todas"),
-                    seleccionado = tipoFiltro == "todos",
-                    colores = ColoresTodas,
-                    onClick = { tipoFiltro = "todos" },
-                )
-                for (tipo in TIPOS_APOYO) {
+            /* Un grupo por criterio, con su título encima de la fila: así los
+               chips dejan de verse sueltos sin perder su color propio. */
+            GrupoFiltros(t(TX_PANTALLAS, "grupo_tipo")) {
+                FilaChips {
                     ChipFiltro(
-                        texto = etiquetaTipoApoyo(tipo, idioma),
-                        seleccionado = tipoFiltro == tipo,
-                        colores = coloresTipoApoyo(tipo),
-                        onClick = { tipoFiltro = if (tipoFiltro == tipo) "todos" else tipo },
+                        texto = t(TX_PANTALLAS, "todas"),
+                        seleccionado = tipoFiltro == "todos",
+                        colores = ColoresTodas,
+                        onClick = { tipoFiltro = "todos" },
+                    )
+                    for (tipo in TIPOS_APOYO) {
+                        ChipFiltro(
+                            texto = etiquetaTipoApoyo(tipo, idioma),
+                            seleccionado = tipoFiltro == tipo,
+                            colores = coloresTipoApoyo(tipo),
+                            onClick = { tipoFiltro = if (tipoFiltro == tipo) "todos" else tipo },
+                        )
+                    }
+                }
+            }
+            GrupoFiltros(t(TX_PANTALLAS, "grupo_rareza")) {
+                FilaChips {
+                    for ((valor, etiqueta, colores) in CHIPS_ESTRELLAS) {
+                        ChipFiltro(
+                            texto = etiqueta,
+                            seleccionado = estrellas == valor,
+                            colores = colores,
+                            onClick = { estrellas = if (estrellas == valor) 0 else valor },
+                        )
+                    }
+                }
+            }
+            GrupoFiltros(t(TX_PANTALLAS, "grupo_obtencion")) {
+                FilaChips {
+                    ChipFiltro(
+                        texto = t(TX_PANTALLAS, "chip_sin_gacha"),
+                        seleccionado = sinGacha,
+                        colores = ColoresGacha,
+                        onClick = { sinGacha = !sinGacha },
                     )
                 }
             }
-            FilaChips {
-                for ((valor, etiqueta, colores) in CHIPS_ESTRELLAS) {
+            GrupoFiltros(t(TX_PANTALLAS, "grupo_servidor")) {
+                FilaChips {
                     ChipFiltro(
-                        texto = etiqueta,
-                        seleccionado = estrellas == valor,
-                        colores = colores,
-                        onClick = { estrellas = if (estrellas == valor) 0 else valor },
+                        texto = t(TX_PANTALLAS, "chip_solo_global"),
+                        seleccionado = soloGlobal,
+                        colores = ColoresGlobal,
+                        onClick = { soloGlobal = !soloGlobal },
                     )
                 }
-                ChipFiltro(
-                    texto = t(TX_PANTALLAS, "chip_sin_gacha"),
-                    seleccionado = sinGacha,
-                    colores = ColoresGacha,
-                    onClick = { sinGacha = !sinGacha },
-                )
-                ChipFiltro(
-                    texto = t(TX_PANTALLAS, "chip_solo_global"),
-                    seleccionado = soloGlobal,
-                    colores = ColoresGlobal,
-                    onClick = { soloGlobal = !soloGlobal },
-                )
-                ChipFiltro(
-                    texto = if (descendente) "↓ 3★ → 1★" else "↑ 1★ → 3★",
-                    seleccionado = true,
-                    colores = ColoresTodas,
-                    onClick = { descendente = !descendente },
-                )
+            }
+            GrupoFiltros(t(TX_PANTALLAS, "grupo_orden")) {
+                FilaChips {
+                    ChipFiltro(
+                        texto = "↑ 1★ → 3★",
+                        seleccionado = !descendente,
+                        colores = ColoresOrden,
+                        onClick = { descendente = false },
+                    )
+                    ChipFiltro(
+                        texto = "↓ 3★ → 1★",
+                        seleccionado = descendente,
+                        colores = ColoresOrden,
+                        onClick = { descendente = true },
+                    )
+                }
             }
         }
         ContadorResultados(

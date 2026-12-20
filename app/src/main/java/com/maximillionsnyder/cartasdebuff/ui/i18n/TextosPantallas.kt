@@ -10,7 +10,8 @@ import com.maximillionsnyder.cartasdebuff.domain.Textos
    Convenciones de las claves:
    - snake_case y en español, como el resto del código.
    - `titulo_*` para encabezados de pantalla, `seccion_*` para los de una ficha,
-     `fuente_*`/`chip_*` para filtros y `contador_*` para los contadores.
+     `grupo_*` para los títulos de los grupos de filtros, `fuente_*`/`chip_*`
+     para filtros y `contador_*` para los contadores.
    - Las plantillas usan marcadores posicionales tipo %1$s (el dólar va escapado
      en el código, que si no Kotlin abre plantilla) y siempre reciben texto ya
      convertido, números incluidos: así el mismo texto sirve para `t()` y para
@@ -192,6 +193,38 @@ val TX_PANTALLAS = Textos(
             "ja" to "サポートカード",
             "ko" to "서포트 카드",
             "tw" to "支援卡片",
+        ),
+        /* Títulos de los grupos del panel de filtros de apoyos: ordenan los
+           chips por bloques (tipo, rareza, obtención, servidor y orden). */
+        "grupo_tipo" to mapOf(
+            "en" to "Type",
+            "ja" to "タイプ",
+            "ko" to "타입",
+            "tw" to "類型",
+        ),
+        "grupo_rareza" to mapOf(
+            "en" to "Rarity",
+            "ja" to "レア度",
+            "ko" to "희귀도",
+            "tw" to "稀有度",
+        ),
+        "grupo_obtencion" to mapOf(
+            "en" to "Acquisition",
+            "ja" to "入手方法",
+            "ko" to "획득 방법",
+            "tw" to "取得方式",
+        ),
+        "grupo_servidor" to mapOf(
+            "en" to "Server",
+            "ja" to "サーバー",
+            "ko" to "서버",
+            "tw" to "伺服器",
+        ),
+        "grupo_orden" to mapOf(
+            "en" to "Order",
+            "ja" to "並び順",
+            "ko" to "정렬",
+            "tw" to "排序",
         ),
         "chip_sin_gacha" to mapOf(
             "en" to "No gacha",

@@ -111,6 +111,27 @@ fun FilaChips(contenido: @Composable RowScope.() -> Unit) {
     )
 }
 
+/* Grupo de filtros: un título discreto pegado a su fila de chips. Ordena el
+   panel por bloques (tipo, rareza...) sin tocar los colores de los chips. */
+@Composable
+fun GrupoFiltros(
+    titulo: String,
+    modifier: Modifier = Modifier,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            titulo,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        contenido()
+    }
+}
+
 /* Panel plegable de filtros: recoge los chips en una tarjeta para que la lista
    tenga más sitio, y avisa cuántos filtros hay puestos sin abrirlo. */
 @Composable
