@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -290,17 +291,23 @@ fun ApoyosScreen(
                 EstadoVacioBusqueda()
             }
         } else {
-            ListaConArriba(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-            ) {
-                items(filtradas, key = { it.supportId }) { carta ->
-                    FilaApoyo(
-                        carta = carta,
-                        idioma = idioma,
-                        compacta = compacta,
-                        numeroSkills = modelo.skillsPorApoyo[carta.supportId]?.distinct()?.size,
-                        mostrarGlobal = true,
-                    ) { onAbrirCarta(carta.supportId) }
+            /* Al entrar o salir de una agrupación cambia la base de cartas y la
+               lista se reinicia arriba: si no, al quitar el grupo se quedaba
+               anclada a la primera carta de la vista agrupada (que en la lista
+               completa está mucho más abajo). */
+            key(claveAgrupacion) {
+                ListaConArriba(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                ) {
+                    items(filtradas, key = { it.supportId }) { carta ->
+                        FilaApoyo(
+                            carta = carta,
+                            idioma = idioma,
+                            compacta = compacta,
+                            numeroSkills = modelo.skillsPorApoyo[carta.supportId]?.distinct()?.size,
+                            mostrarGlobal = true,
+                        ) { onAbrirCarta(carta.supportId) }
+                    }
                 }
             }
         }
