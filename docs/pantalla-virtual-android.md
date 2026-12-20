@@ -375,12 +375,93 @@ Dos observaciones:
 - Tras cerrar, conviene `am force-stop <paquete>`: queda un subproceso residual y el
   dispositivo va muy justo de memoria (≈100 MB libres en reposo, no por el test).
 
-### 9.7 Pendiente
+### 9.7 Varias pantallas virtuales a la vez: verificado (2026-10-12)
 
-- Abrir una segunda app en el mismo display.
+**Sí, se pueden tener varias simultáneamente.** Dos instancias de scrcpy, cada una con su
+propio `--new-display`, crean dos displays independientes y las dos apps corren a la par.
+
+```bash
+scrcpy -s $SERIAL --new-display=1080x2340/440 --no-window --no-audio \
+       --record=uno.mp4 --start-app=+com.maximillionsnyder.cartasdebuff --time-limit=80 &
+scrcpy -s $SERIAL --new-display=1080x2340/440 --no-window --no-audio \
+       --record=dos.mp4 --start-app=+com.example.morphdemo          --time-limit=80 &
+```
+
+Resultado:
+
+| Comprobación | Salida |
+|---|---|
+| `cmd display get-displays` | `Display id 0` + `Display id 105` + `Display id 106` |
+| Display #105 | `com.maximillionsnyder.cartasdebuff` — `visible=true` |
+| Display #106 | `com.example.morphdemo` — `visible=true` |
+| Procesos scrcpy | 2 concurrentes |
+| Memoria libre | **140 MB** (59 MB antes de arrancar: no fue el cuello de botella) |
+| Grabaciones | Dos mp4 independientes, ambas correctas |
+
+Los IDs **no son consecutivos desde 1**: el contador de displays virtuales sigue subiendo
+durante toda la vida del arranque (en esta sesión llegó a 105/106). Hay que leerlos siempre de
+`cmd display get-displays` o del log, nunca suponerlos.
+
+**Utilidad práctica:** permite probar dos versiones, dos apps o dos estados a la vez sin que
+ninguna toque la pantalla física — que se queda libre para el usuario.
+
+**Y también funciona con TRES** (probado el mismo día): tres sesiones de scrcpy con
+`--start-app` distinto crearon los displays **109, 110 y 111**, cada uno con su app
+(`cartasdebuff`, `morphdemo` y `appgasto`), las tres renderizando correctamente.
+
+| Comprobación | Con 3 displays |
+|---|---|
+| `cmd display get-displays` | `0` + `109` + `110` + `111` |
+| Procesos scrcpy | 3 concurrentes |
+| Memoria libre | **42 MB** (526 MB antes de arrancar) |
+| Fotogramas por sesión | 97 · 445 · 101 (según cuánto cambia cada pantalla) |
+
+Ojo con la memoria: con dos displays quedaban 140 MB, con tres solo **42 MB**. Sigue
+funcionando, pero ese es el recurso que se agota primero si se siguen añadiendo pantallas.
+
+### 9.8 Dos apps en el MISMO display: probado, no funciona (2026-10-12)
+
+Distinto de §9.7: allí son dos displays con una app cada uno; aquí se intenta **una sola
+pantalla virtual con dos apps visibles a la vez** (split-screen).
+
+```bash
+# intento 1: forzar modo split-screen primario
+adb shell am start-activity --display $DISP --windowingMode 3 -n com.example.morphdemo/.MainActivity
+
+# intento 2: construir el par completo (primaria + secundaria)
+adb shell am start-activity --display $DISP --windowingMode 3 -n com.maximillionsnyder.cartasdebuff/.MainActivity
+adb shell am start-activity --display $DISP --windowingMode 4 -n com.example.morphdemo/.MainActivity
+```
+
+Resultado: **el sistema acepta el modo pero no lo materializa visualmente.**
+
+| Intento | Qué se observó |
+|---|---|
+| 1 | Tarea creada con `mode=3`, pero la app ocupa la pantalla **completa** |
+| 2 | Contenedores `mode=3` y `mode=4` creados, pero cartasdebuff quedó **`visible=false`** y el primario lo ocupó el lanzador |
+
+En ambos casos el fotograma final (`-final.png`) muestra **una sola app a pantalla completa**,
+no un split.
+
+Hipótesis sin confirmar de por qué falla:
+
+1. El split-screen en Android lo **orquesta el system UI** (desde recientes), no `am`: forzarlo
+   por shell crea el contenedor pero nadie empareja las dos apps.
+2. La pantalla virtual podría **no declarar `supportsMultiWindow`** — es una capacidad aparte
+   de las banderas observadas (`FLAG_TRUSTED`, `FLAG_OWN_DISPLAY_GROUP`, `FLAG_PRESENTATION`).
+3. El display tiene **su propio grupo** (`FLAG_OWN_DISPLAY_GROUP`), y el reparto de mitades
+   depende del grupo.
+
+Conclusión práctica: **para tener dos apps a la vez, usar dos displays virtuales (§9.7)**, que
+sí está verificado. No perder más tiempo con el split-screen por shell.
+
+### 9.9 Pendiente
+
 - `termux-x11` para ver la pantalla en vivo, en vez de grabar a fichero.
+- Confirmar si el display virtual declara `supportsMultiWindow` (leerlo de `dumpsys activity`
+  o del `DisplayInfo`), para cerrar las hipótesis de §9.8.
 
-### 9.8 Evidencia
+### 9.10 Evidencia
 - `/sdcard/Movies/dsh/pantalla-virtual-2026-10-12.mp4` — grabación del display virtual con Settings.
 - `/sdcard/Movies/dsh/pantalla-virtual-frame.png` — fotograma con la app renderizada.
 - `/sdcard/Movies/dsh/morph-tap-test-2026-10-12.mp4` — grabación con la inyección de toques.
@@ -390,6 +471,11 @@ Dos observaciones:
 - `/sdcard/Movies/dsh/juego-honor-of-kings-2026-10-12.mp4` — el juego 3D en la pantalla virtual.
 - `/sdcard/Movies/dsh/juego-t80s.png` — fotograma del juego (t=80 s).
 - `/sdcard/Movies/dsh/juego-t145s.png` — fotograma del juego (t=145 s).
+- `/sdcard/Movies/dsh/multidisplay-cartasdebuff.png` — display #105, cartasdebuff.
+- `/sdcard/Movies/dsh/multidisplay-morphdemo.png` — display #106, morphdemo (a la vez).
+- `/sdcard/Movies/dsh/multidisplay-1.mp4` y `multidisplay-2.mp4` — las dos grabaciones.
+- `/sdcard/Movies/dsh/cartasdebuff-final.png` — estado final tras las acciones inyectadas.
+- `/sdcard/Movies/dsh/cartasdebuff-timeline.txt` — instante real de cada acción.
 
 ---
 
@@ -414,7 +500,7 @@ Opciones: `--secs`, `--size WxH`, `--dpi`, `--actions`, `--out`, `--samples`, `-
 Acciones soportadas: `tap`, `swipe`, `text`, `key`. Salida: `<prefijo>.mp4`,
 `<prefijo>-final.png` (estado final), `<prefijo>-seqNN.png`, `<prefijo>-timeline.txt`.
 
-### 10.2 Dos trampas descubiertas al construirlo
+### 10.2 Tres trampas descubiertas al construirlo
 
 **1. scrcpy solo codifica cuando el contenido CAMBIA.** No graba a ritmo constante. Una
 sesión de 25 s con una pantalla estática produjo **85 fotogramas y un vídeo de 2,3 s**. Con
@@ -427,6 +513,53 @@ siempre el estado final y es el artefacto más útil.
 **2. `adb shell` se come el `stdin` de un bucle `while read`.** Al recorrer el fichero de
 acciones, solo se ejecutaba la primera: `adb` consumía el resto. Hay que añadir
 `</dev/null` a cada invocación.
+
+**3. La orientación de la pantalla virtual tiene que coincidir con la de la app.**
+Si no coincide, la grabación sale con **franjas verticales**. No es un vídeo corrupto:
+decodifica sin un solo error (`ffmpeg -v error` no reporta nada) y las franjas son **lo que
+realmente se capturó**.
+
+Se detectó en los dos sentidos, así que la regla está confirmada por ambos lados:
+
+| App | Orientación real | Pantalla usada | Resultado |
+|---|---|---|---|
+| BB Racing | apaisada | 1072x2336 vertical | ❌ franjas |
+| BB Racing | apaisada | **2336x1072 apaisada** | ✅ perfecta |
+| Clash Royale | **vertical** | 2336x1072 apaisada | ❌ negro + franjas |
+| Clash Royale | **vertical** | **1072x2336 vertical** | ✅ perfecta |
+| Candy Crush | vertical | 1072x2336 vertical | ✅ perfecta |
+| cartasdebuff | vertical | 1072x2336 vertical | ✅ perfecta |
+
+**El bitrate lo delata** antes de mirar el vídeo: una app mal orientada da un valor anómalo.
+Clash Royale daba **2,18 Mbps** mal y **6,81 Mbps** bien; BB Racing, 8,9 Mbps mal y 6,6 Mbps
+bien. En apps ligeras y estáticas el valor es bajo de por sí (cartasdebuff: 0,03 Mbps), así que
+compáralo con una pasada buena de la **misma** app, no en términos absolutos.
+
+**Cómo saber la orientación de una app antes de lanzarla.** No hay un sitio cómodo:
+`dumpsys package` no la expone. Lo que funciona:
+
+```bash
+# 1) copiar el APK a /sdcard (sin pull, dentro del dispositivo)
+adb shell "cp \$(pm path <paquete> | head -1 | sed 's/package://')/base.apk /sdcard/x.apk"
+# 2) leer el manifest con aapt2 (está en Termux)
+aapt2 dump xmltree --file AndroidManifest.xml ~/storage/x.apk | grep -B2 screenOrientation
+```
+
+**Cuidado con las constantes de `screenOrientation`** — son **base 0**, y leerlas con un
+índice desplazado da justo la orientación contraria. Este error se cometió y costó una prueba
+entera:
+
+| Valor | Constante |
+|---|---|
+| 0 | `SCREEN_ORIENTATION_LANDSCAPE` |
+| 1 | `SCREEN_ORIENTATION_PORTRAIT` |
+| 4 | `SCREEN_ORIENTATION_SENSOR` |
+| 6 | `SCREEN_ORIENTATION_SENSOR_LANDSCAPE` |
+| **7** | **`SCREEN_ORIENTATION_SENSOR_PORTRAIT`** ← Clash Royale |
+| 10 | `SCREEN_ORIENTATION_FULL_SENSOR` |
+
+Ante la duda, la vía rápida es preguntar al dueño de la app o abrirla en el móvil y mirar.
+Y si una app conocida falla con la orientación "obvia", sospecha primero de la tabla.
 
 ### 10.3 Resultado sobre cartasdebuff
 
@@ -443,3 +576,40 @@ directo, sin scrcpy ni displays virtuales. La pantalla virtual se justifica cuan
 **no secuestrar el teléfono**, probar **otra resolución/densidad** (la virtual se creó a
 1072x2336 @440 dpi frente a la física 1220x2712 @480), o tener **varias apps en primer plano
 a la vez**.
+
+### 10.5 Tener el teléfono enchufado: ayuda y estorba (medido 2026-10-12)
+
+**Ayuda — y es importante.** Con el cargador puesto el dispositivo entra en Doze mucho menos,
+y aquí está el motivo de peso: **si el teléfono entra en reposo, la pantalla virtual se apaga
+y los toques inyectados no llegan a la app** (la sesión se graba igual y parece que la interfaz
+está rota). Además, tres sesiones de scrcpy más tres apps consumen batería rápido.
+
+**Estorba — por calor.** Cargar genera calor que se suma al de la CPU/GPU. Los umbrales de
+throttling de este dispositivo, leídos de `dumpsys thermalservice`:
+
+```
+SKIN    mHotThrottlingThresholds = [NaN, NaN, NaN, 50.0, 70.0, 80.0, 90.0]
+BATTERY mHotThrottlingThresholds = [NaN, NaN, NaN, 50.0, 55.0, 59.0, 60.0]
+```
+
+El nivel 3 (**SEVERE**) salta a **50 °C de piel**. Tras la prueba de los tres juegos, con el
+cargador puesto, la lectura de SKIN era **48,97 °C** — a un grado del umbral; la batería, a
+41,3 °C y bajando. El estado global seguía en `Thermal Status: 0`, sin throttling.
+
+Ojo: el valor de SKIN de `dumpsys thermalservice` está **cacheado** (marcó 48,972 °C idéntico
+durante 75 s). Sirve como foto fija, no como termómetro en vivo; el de la batería
+(`dumpsys battery`) sí se actualiza.
+
+**Qué hacer:**
+
+- **Antes de una prueba larga**, comprobar `dumpsys thermalservice | grep "Thermal Status"`.
+  Si no es `0`, el dispositivo está limitado y los resultados pueden salir falseados
+  (animaciones a tirones, toques que se pierden por timeout).
+- **Con apps pesadas o varias pantallas**, dejar enfriar entre sesiones, o desenchufar
+  durante el tramo de más carga.
+- **Cargar hasta el 100 % y mantenerlo caliente** es lo peor para la vida de la batería a
+  largo plazo; si el teléfono va a estar horas de pruebas, mejor una carga parcial.
+
+`mStayOnWhilePluggedInSetting=0` en este dispositivo: la opción de desarrollador "mantener
+despierto con el cargador" está **desactivada**, así que enchufar no garantiza que la pantalla
+no se apague por sí sola — de ahí que `prueba-ui.sh` despierte el móvil explícitamente.
