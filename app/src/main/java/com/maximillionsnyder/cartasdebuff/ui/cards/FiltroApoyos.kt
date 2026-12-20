@@ -1,6 +1,7 @@
 package com.maximillionsnyder.cartasdebuff.ui.cards
 
 import com.maximillionsnyder.cartasdebuff.domain.CartaApoyo
+import com.maximillionsnyder.cartasdebuff.domain.Skill
 import com.maximillionsnyder.cartasdebuff.domain.ordenarPorPuntaje
 import com.maximillionsnyder.cartasdebuff.domain.puntajeBusqueda
 
@@ -50,4 +51,19 @@ fun filtrarApoyos(cartas: List<CartaApoyo>, filtro: FiltroApoyos): List<CartaApo
         carta to puntaje
     }
     return ordenarPorPuntaje(conPuntaje, orden)
+}
+
+/* Base de la agrupación desde Skills: se queda con las cartas de apoyo que dan
+   al menos una de las habilidades elegidas. `skillsPorApoyo` ya reúne las que
+   se obtienen por hint y por evento; un conjunto vacío no filtra (es el modo
+   normal de Support) y el orden original de las cartas se conserva. */
+fun apoyosQueDanAlgunaHabilidad(
+    cartas: List<CartaApoyo>,
+    habilidadesPorApoyo: Map<Int, List<Skill>>,
+    habilidades: Set<Int>,
+): List<CartaApoyo> {
+    if (habilidades.isEmpty()) return cartas
+    return cartas.filter { carta ->
+        habilidadesPorApoyo[carta.supportId].orEmpty().any { it.id in habilidades }
+    }
 }

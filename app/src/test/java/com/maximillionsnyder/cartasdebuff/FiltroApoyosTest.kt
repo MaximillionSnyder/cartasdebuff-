@@ -1,7 +1,11 @@
 package com.maximillionsnyder.cartasdebuff
 
 import com.maximillionsnyder.cartasdebuff.domain.CartaApoyo
+import com.maximillionsnyder.cartasdebuff.domain.Evolution
+import com.maximillionsnyder.cartasdebuff.domain.Fuentes
+import com.maximillionsnyder.cartasdebuff.domain.Skill
 import com.maximillionsnyder.cartasdebuff.ui.cards.FiltroApoyos
+import com.maximillionsnyder.cartasdebuff.ui.cards.apoyosQueDanAlgunaHabilidad
 import com.maximillionsnyder.cartasdebuff.ui.cards.filtrarApoyos
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +35,29 @@ class FiltroApoyosTest {
         image = "https://example.invalid/$supportId.png",
         releaseJp = releaseJp,
         releaseGlobal = releaseGlobal,
+    )
+
+    /* Skill mínima para la agrupación: la única parte que se mira es el id. */
+    private fun skill(id: Int) = Skill(
+        id = id,
+        iconId = null,
+        rarity = null,
+        types = emptyList(),
+        cost = null,
+        activation = null,
+        name = emptyMap(),
+        desc = emptyMap(),
+        unreleased = emptyList(),
+        conditions = emptyList(),
+        geneVersion = null,
+        evolution = Evolution(evo = emptyList(), preEvo = null),
+        sources = Fuentes(
+            characterCards = emptyList(),
+            characterEvents = emptyList(),
+            supportHints = emptyList(),
+            supportEvents = emptyList(),
+            scenarioEvents = emptyList(),
+        ),
     )
 
     /* Lista desordenada a propósito: 2★, 3★, 1★, 3★, 1★. */
@@ -246,5 +273,91 @@ class FiltroApoyosTest {
 
         val fechaVacia = carta(3, "speed", 3, "Vacía", releaseGlobal = "  ")
         assertFalse(fechaVacia.lanzadaEnGlobal("2999-01-01"))
+    }
+
+    /* Agrupación desde Skills: la base son las cartas cuya lista de
+       `skillsPorApoyo` (hints y eventos ya mezclados) contiene alguna de las
+       habilidades elegidas. */
+    @Test
+    fun agruparSinHabilidadesDevuelveTodasLasCartas() {
+        val mapa = mapOf(10002 to listOf(skill(7)))
+        assertEquals(
+            cartas.map { it.supportId },
+            apoyosQueDanAlgunaHabilidad(cartas, mapa, emptySet()).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun agruparIncluyeLaHabilidadDadaPorHintOporEvento() {
+        val mapa = mapOf(
+            10002 to listOf(skill(7)),
+            10003 to listOf(skill(7)),
+            20001 to listOf(skill(8)),
+        )
+        assertEquals(
+            listOf(10002, 10003),
+            apoyosQueDanAlgunaHabilidad(cartas, mapa, setOf(7)).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun agruparVariasHabilidadesJuntaLasCartasDeTodas() {
+        val mapa = mapOf(
+            10002 to listOf(skill(7)),
+            10003 to listOf(skill(8)),
+            10001 to listOf(skill(7), skill(9)),
+            20001 to listOf(skill(9)),
+            20002 to emptyList(),
+        )
+        assertEquals(
+            listOf(10002, 10003, 10001),
+            apoyosQueDanAlgunaHabilidad(cartas, mapa, setOf(7, 8)).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun agruparDejaFueraLasCartasSinEsasHabilidades() {
+        /* Las cartas que no están en el mapa o que solo dan otras skills no
+           entran en la base agrupada. */
+        val mapa = mapOf(
+            10002 to listOf(skill(7)),
+            20002 to listOf(skill(99)),
+        )
+        assertEquals(
+            listOf(10002),
+            apoyosQueDanAlgunaHabilidad(cartas, mapa, setOf(7)).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun agruparConservaElOrdenDeLaListaRecibida() {
+        val lista = listOf(
+            carta(30, "speed", 1, "Treinta"),
+            carta(10, "speed", 3, "Diez"),
+            carta(20, "speed", 2, "Veinte"),
+        )
+        val mapa = mapOf(
+            10 to listOf(skill(1)),
+            20 to listOf(skill(1)),
+            30 to listOf(skill(1)),
+        )
+        assertEquals(
+            listOf(30, 10, 20),
+            apoyosQueDanAlgunaHabilidad(lista, mapa, setOf(1)).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun losFiltrosDeSupportSeAplicanSobreLaBaseAgrupada() {
+        val mapa = mapOf(
+            10001 to listOf(skill(7)),
+            10002 to listOf(skill(7)),
+            10003 to listOf(skill(7)),
+        )
+        val base = apoyosQueDanAlgunaHabilidad(cartas, mapa, setOf(7))
+        assertEquals(
+            listOf(10002),
+            filtrarApoyos(base, FiltroApoyos(tipo = "speed")).map { it.supportId },
+        )
     }
 }

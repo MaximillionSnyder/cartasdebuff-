@@ -283,6 +283,38 @@ val TX_PANTALLAS = Textos(
             "ko" to "이벤트 스킬",
             "tw" to "活動技能",
         ),
+        /* Agrupación desde Skills: Support muestra las cartas que dan alguna de
+           las habilidades filtradas. */
+        "chip_agrupar" to mapOf(
+            "en" to "Group",
+            "ja" to "グループ化",
+            "ko" to "그룹화",
+            "tw" to "分組",
+        ),
+        "agrupado_por" to mapOf(
+            "en" to "Grouped by: %1\$s",
+            "ja" to "グループ化: %1\$s",
+            "ko" to "그룹화: %1\$s",
+            "tw" to "分組：%1\$s",
+        ),
+        "quitar_agrupacion" to mapOf(
+            "en" to "Clear grouping",
+            "ja" to "グループ化を解除",
+            "ko" to "그룹화 해제",
+            "tw" to "取消分組",
+        ),
+        "sin_apoyos_agrupados" to mapOf(
+            "en" to "No support cards for these skills",
+            "ja" to "これらのスキルを持つサポートカードはありません",
+            "ko" to "이 스킬을 가진 서포트 카드가 없습니다",
+            "tw" to "沒有持有這些技能的支援卡片",
+        ),
+        "sin_apoyos_agrupados_detalle" to mapOf(
+            "en" to "Support cards only give hint or event skills; most skills do not appear on any support card.",
+            "ja" to "サポートカードが持つのはヒントかイベントのスキルだけです。多くのスキルはどのサポートカードにも付いていません。",
+            "ko" to "서포트 카드는 힌트 또는 이벤트 스킬만 가집니다. 대부분의 스킬은 어떤 서포트 카드에도 없습니다.",
+            "tw" to "支援卡片只提供提示或活動技能；大多數技能不會出現在任何支援卡片上。",
+        ),
 
         /* ---- Ficha de skill ---- */
         "titulo_skill" to mapOf(

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.maximillionsnyder.cartasdebuff.domain.CartaApoyo
 import com.maximillionsnyder.cartasdebuff.domain.Modelo
@@ -33,6 +36,7 @@ import com.maximillionsnyder.cartasdebuff.ui.components.ColoresGacha
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella2
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella3
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresGlobal
+import com.maximillionsnyder.cartasdebuff.ui.components.ColoresHint
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresOrden
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresTodas
 import com.maximillionsnyder.cartasdebuff.ui.components.ContadorResultados
@@ -71,6 +75,8 @@ fun ApoyosScreen(
     compacta: Boolean,
     onIdioma: (String) -> Unit,
     onAbrirCarta: (Int) -> Unit,
+    habilidadesAgrupadas: Set<Int>,
+    onQuitarAgrupacion: () -> Unit,
 ) {
     var busqueda by rememberSaveable { mutableStateOf("") }
     var tipoFiltro by rememberSaveable { mutableStateOf("todos") }
@@ -83,8 +89,35 @@ fun ApoyosScreen(
        navega, así que al volver de una ficha sigue como lo dejó el usuario. */
     var filtrosAbiertos by rememberSaveable { mutableStateOf(false) }
 
-    val filtradas = filtrarApoyos(
+    /* La agrupación que llega desde Skills se reconoce por su clave: solo se
+       limpian los filtros propios de Support cuando es nueva, no al volver de
+       una ficha ni al recomponer. Si se quita la agrupación se olvida la
+       última aplicada para que volver a agrupar con lo mismo sí limpie. */
+    val claveAgrupacion = habilidadesAgrupadas.sorted().joinToString(",")
+    var ultimaAgrupacion by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(claveAgrupacion) {
+        if (claveAgrupacion.isEmpty()) {
+            ultimaAgrupacion = ""
+        } else if (claveAgrupacion != ultimaAgrupacion) {
+            busqueda = ""
+            tipoFiltro = "todos"
+            estrellas = 0
+            descendente = false
+            sinGacha = false
+            soloGlobal = false
+            ultimaAgrupacion = claveAgrupacion
+        }
+    }
+
+    /* La agrupación acota la base a las cartas que dan alguna de las skills
+       filtradas en Skills; los filtros propios de Support se aplican encima. */
+    val base = apoyosQueDanAlgunaHabilidad(
         modelo.cartasApoyo,
+        modelo.skillsPorApoyo,
+        habilidadesAgrupadas,
+    )
+    val filtradas = filtrarApoyos(
+        base,
         FiltroApoyos(
             consulta = busqueda,
             tipo = tipoFiltro,
@@ -94,6 +127,17 @@ fun ApoyosScreen(
             soloGlobal = soloGlobal,
         ),
     )
+
+    /* Resumen corto de las habilidades agrupadas, en el idioma elegido: con
+       muchas se muestran las tres primeras y el resto se cuenta. */
+    val nombresAgrupados = habilidadesAgrupadas.sorted().map { id ->
+        modelo.skill(id)?.nombre(idioma) ?: id.toString()
+    }
+    val resumenAgrupacion = if (nombresAgrupados.size > 3) {
+        nombresAgrupados.take(3).joinToString(", ") + " (+${nombresAgrupados.size - 3})"
+    } else {
+        nombresAgrupados.joinToString(", ")
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -113,6 +157,41 @@ fun ApoyosScreen(
             placeholder = t(TX_PANTALLAS, "buscar_por_nombre_o_titulo"),
             modifier = Modifier.padding(horizontal = 16.dp),
         )
+        if (habilidadesAgrupadas.isNotEmpty()) {
+            /* Aviso fuera del panel plegable: el modo agrupado sigue a la vista
+               aunque los filtros estén cerrados y se puede quitar de aquí. */
+            TarjetaApp(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Etiqueta(
+                        t(TX_PANTALLAS, "chip_agrupar"),
+                        ColoresHint.first(),
+                        Color.White,
+                    )
+                    Text(
+                        t(TX_PANTALLAS, "agrupado_por", resumenAgrupacion),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TextButton(
+                        onClick = onQuitarAgrupacion,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            t(TX_PANTALLAS, "quitar_agrupacion"),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+        }
         PanelFiltros(
             activos = (if (tipoFiltro != "todos") 1 else 0) +
                 (if (estrellas != 0) 1 else 0) +
@@ -200,7 +279,16 @@ fun ApoyosScreen(
             t(TX_PANTALLAS, "contador_cartas", "${filtradas.size} / ${modelo.cartasApoyo.size}"),
         )
         if (filtradas.isEmpty()) {
-            EstadoVacioBusqueda()
+            if (habilidadesAgrupadas.isNotEmpty() && base.isEmpty()) {
+                /* Ninguna carta de apoyo da esas habilidades: no es que los
+                   filtros las escondan, es que no existen. */
+                EstadoVacio(
+                    t(TX_PANTALLAS, "sin_apoyos_agrupados"),
+                    t(TX_PANTALLAS, "sin_apoyos_agrupados_detalle"),
+                )
+            } else {
+                EstadoVacioBusqueda()
+            }
         } else {
             ListaConArriba(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),

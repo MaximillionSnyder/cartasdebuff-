@@ -203,6 +203,9 @@ private fun App(
        pestaña, se aplica en el próximo arranque. */
     val pila = remember { mutableStateListOf(pantallaDeInicio(pantallaInicial)) }
     val holder = rememberSaveableStateHolder()
+    /* Habilidades con las que se está agrupando Support al llegar desde
+       Skills; el conjunto vacío es el modo normal de Support. */
+    var habilidadesAgrupadas by remember { mutableStateOf(emptySet<Int>()) }
     val actual = pila.last()
     val enDetalle = actual is Pantalla.SkillDetalle ||
         actual is Pantalla.PersonajeDetalle ||
@@ -238,7 +241,12 @@ private fun App(
                     )
                     NavigationBarItem(
                         selected = actual == Pantalla.Apoyos,
-                        onClick = { irATab(Pantalla.Apoyos) },
+                        onClick = {
+                            /* Entrar por la pestaña, no por «Agrupar», vuelve a la
+                               lista normal de Support. */
+                            habilidadesAgrupadas = emptySet()
+                            irATab(Pantalla.Apoyos)
+                        },
                         icon = { Icon(painterResource(R.drawable.ic_tab_apoyos), contentDescription = null) },
                         label = { Text(t(TX_UI, "tab_apoyos")) },
                     )
@@ -262,6 +270,12 @@ private fun App(
                     favoritos = favoritos,
                     onIdioma = onIdioma,
                     onAbrirSkill = { abrir(Pantalla.SkillDetalle(it)) },
+                    onAgrupar = { ids ->
+                        if (ids.isNotEmpty()) {
+                            habilidadesAgrupadas = ids.toSet()
+                            irATab(Pantalla.Apoyos)
+                        }
+                    },
                 )
                 Pantalla.Personajes -> PersonajesScreen(
                     modelo = modelo,
@@ -276,6 +290,8 @@ private fun App(
                     compacta = vista == VISTA_COMPACTA,
                     onIdioma = onIdioma,
                     onAbrirCarta = { abrir(Pantalla.ApoyoDetalle(it)) },
+                    habilidadesAgrupadas = habilidadesAgrupadas,
+                    onQuitarAgrupacion = { habilidadesAgrupadas = emptySet() },
                 )
                 Pantalla.Ajustes -> AjustesScreen(
                     modelo = modelo,

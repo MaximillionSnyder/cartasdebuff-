@@ -80,6 +80,7 @@ fun SkillsScreen(
     favoritos: Set<String>,
     onIdioma: (String) -> Unit,
     onAbrirSkill: (Int) -> Unit,
+    onAgrupar: (List<Int>) -> Unit,
 ) {
     var busqueda by rememberSaveable { mutableStateOf("") }
     var rarezaFiltro by rememberSaveable { mutableStateOf("todas") }
@@ -245,6 +246,17 @@ fun SkillsScreen(
                     seleccionado = alfabetico,
                     colores = ColoresOrden,
                     onClick = { alfabetico = !alfabetico },
+                )
+                /* Acción, no filtro: lleva las skills que quedan en la lista a
+                   Support en modo agrupado. No suma a filtrosActivos ni la toca
+                   «Limpiar»; con la lista vacía no se navega. */
+                ChipFiltro(
+                    texto = t(TX_PANTALLAS, "chip_agrupar"),
+                    seleccionado = false,
+                    colores = ColoresHint,
+                    onClick = {
+                        if (ordenadas.isNotEmpty()) onAgrupar(ordenadas.map { it.id })
+                    },
                 )
             }
         }
