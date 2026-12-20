@@ -199,6 +199,45 @@ val TX_PANTALLAS = Textos(
             "ko" to "가챠 제외",
             "tw" to "無轉蛋",
         ),
+        /* Estado en el servidor global: la pastilla de la lista y las líneas de
+           la ficha. "Global" es el servidor de inglés; "JP only" es que la carta
+           aún no ha salido fuera de Japón. */
+        "chip_solo_global" to mapOf(
+            "en" to "Global only",
+            "ja" to "グローバルのみ",
+            "ko" to "글로벌만",
+            "tw" to "僅國際服",
+        ),
+        "insignia_global" to mapOf(
+            "en" to "Global",
+            "ja" to "グローバル",
+            "ko" to "글로벌",
+            "tw" to "國際服",
+        ),
+        "insignia_solo_jp" to mapOf(
+            "en" to "JP only",
+            "ja" to "JPのみ",
+            "ko" to "JP 전용",
+            "tw" to "僅日服",
+        ),
+        "lanzada_global" to mapOf(
+            "en" to "Released on global: %1\$s",
+            "ja" to "グローバル実装: %1\$s",
+            "ko" to "글로벌 출시: %1\$s",
+            "tw" to "國際服推出：%1\$s",
+        ),
+        "sin_global" to mapOf(
+            "en" to "Not released on global yet",
+            "ja" to "グローバル未実装",
+            "ko" to "글로벌 미출시",
+            "tw" to "尚未於國際服推出",
+        ),
+        "lanzada_jp" to mapOf(
+            "en" to "Released in JP: %1\$s",
+            "ja" to "日本実装: %1\$s",
+            "ko" to "일본 출시: %1\$s",
+            "tw" to "日服推出：%1\$s",
+        ),
         "seccion_skills_hint" to mapOf(
             "en" to "Skills by hint",
             "ja" to "ヒントスキル",

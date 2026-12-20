@@ -1,5 +1,9 @@
 package com.maximillionsnyder.cartasdebuff.domain
 
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 val IDIOMAS = listOf("en", "ja", "ko", "tw")
 
 fun etiquetaIdioma(idioma: String): String = when (idioma) {
@@ -106,10 +110,27 @@ data class CartaApoyo(
     val name: Map<String, String?>,
     val title: Map<String, String?>,
     val image: String,
+    /* Fechas de salida en ISO (aaaa-mm-dd) tal como las da GameTora: la de
+       Japón y la del servidor global (el de inglés). `releaseGlobal` viene
+       nulo mientras la carta solo existe en Japón. */
+    val releaseJp: String? = null,
+    val releaseGlobal: String? = null,
 ) {
     fun nombre(idioma: String): String = name.texto(idioma) ?: "?"
     fun titulo(idioma: String): String = title.texto(idioma).orEmpty()
+
+    /* Una fecha de global en el futuro todavía no es una carta lanzada; hoy
+       todas las que trae el dato ya han salido, pero así el día que GameTora
+       adelante una fecha la app no la da por disponible antes de tiempo. */
+    fun lanzadaEnGlobal(hoy: String = hoyIso()): Boolean {
+        val fecha = releaseGlobal?.takeIf { it.isNotBlank() } ?: return false
+        return fecha <= hoy
+    }
 }
+
+/* Fecha de hoy en ISO (aaaa-mm-dd), la misma forma que usa GameTora. Con
+   SimpleDateFormat a propósito: la app llega a minSdk 24 y java.time pide 26. */
+private fun hoyIso(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
 /* Los escenarios casi siempre traen nombre; si falta, el hueco se explica en el
    idioma elegido (hallazgo del orquestador al revisar la integración: era el

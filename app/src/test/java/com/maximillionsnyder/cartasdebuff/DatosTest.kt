@@ -100,6 +100,32 @@ class DatosTest {
     }
 
     @Test
+    fun apoyosConFechaDeLanzamientoEnGlobal() {
+        /* La lista de apoyos avisa de si la carta ya salió en el servidor global:
+           el dato trae la fecha (ISO) cuando sí, y nula mientras solo está en JP.
+           Casi la mitad del catálogo sigue sin salir fuera de Japón. */
+        val conGlobal = apoyos.values.filter { !it.releaseGlobal.isNullOrBlank() }
+        val soloJp = apoyos.values.filter { it.releaseGlobal.isNullOrBlank() }
+        assertEquals(279, conGlobal.size)
+        assertEquals(284, soloJp.size)
+        assertTrue(soloJp.all { !it.releaseJp.isNullOrBlank() })
+        assertTrue(conGlobal.all { !it.releaseJp.isNullOrBlank() })
+        val fechaIso = Regex("""\d{4}-\d{2}-\d{2}""")
+        assertTrue(conGlobal.all { fechaIso.matches(it.releaseGlobal!!) })
+        assertTrue(
+            "Hay cartas con fecha global anterior a la de Japón",
+            conGlobal.all { it.releaseGlobal!! >= it.releaseJp!! },
+        )
+        assertEquals("2025-06-26", apoyos.getValue("10001").releaseGlobal)
+        assertEquals("2021-02-24", apoyos.getValue("10001").releaseJp)
+        val conocida = apoyos.getValue("10001").toDomain()
+        assertTrue(conocida.lanzadaEnGlobal("2025-06-26"))
+        assertTrue(!conocida.lanzadaEnGlobal("2025-06-25"))
+        val soloJpCarta = apoyos.getValue("30321").toDomain()
+        assertTrue(!soloJpCarta.lanzadaEnGlobal("2999-12-31"))
+    }
+
+    @Test
     fun duracionesDeCondicionesEnMilesimasExactas() {
         /* En la app las duraciones se muestran en segundos: el dataset usa
            milisegundos exactos, así que no hace falta redondear. */

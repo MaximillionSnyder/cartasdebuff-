@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.maximillionsnyder.cartasdebuff.domain.CartaApoyo
 import com.maximillionsnyder.cartasdebuff.domain.Modelo
@@ -31,11 +32,13 @@ import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella1
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresGacha
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella2
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresEstrella3
+import com.maximillionsnyder.cartasdebuff.ui.components.ColoresGlobal
 import com.maximillionsnyder.cartasdebuff.ui.components.ColoresTodas
 import com.maximillionsnyder.cartasdebuff.ui.components.ContadorResultados
 import com.maximillionsnyder.cartasdebuff.ui.components.EstadoVacio
 import com.maximillionsnyder.cartasdebuff.ui.components.EstadoVacioBusqueda
 import com.maximillionsnyder.cartasdebuff.ui.components.Estrellas
+import com.maximillionsnyder.cartasdebuff.ui.components.Etiqueta
 import com.maximillionsnyder.cartasdebuff.ui.components.EtiquetaTipoApoyo
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaApoyo
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaChips
@@ -72,6 +75,7 @@ fun ApoyosScreen(
     var estrellas by rememberSaveable { mutableStateOf(0) }
     var descendente by rememberSaveable { mutableStateOf(false) }
     var sinGacha by rememberSaveable { mutableStateOf(false) }
+    var soloGlobal by rememberSaveable { mutableStateOf(false) }
     /* Los filtros arrancan plegados: la lista tiene más sitio de entrada y quien
        los use abre el panel con un toque. El estado se recuerda mientras se
        navega, así que al volver de una ficha sigue como lo dejó el usuario. */
@@ -85,6 +89,7 @@ fun ApoyosScreen(
             estrellas = estrellas,
             descendente = descendente,
             sinGacha = sinGacha,
+            soloGlobal = soloGlobal,
         ),
     )
 
@@ -109,13 +114,15 @@ fun ApoyosScreen(
         PanelFiltros(
             activos = (if (tipoFiltro != "todos") 1 else 0) +
                 (if (estrellas != 0) 1 else 0) +
-                (if (sinGacha) 1 else 0),
+                (if (sinGacha) 1 else 0) +
+                (if (soloGlobal) 1 else 0),
             abierto = filtrosAbiertos,
             onAlternar = { filtrosAbiertos = !filtrosAbiertos },
             onLimpiar = {
                 tipoFiltro = "todos"
                 estrellas = 0
                 sinGacha = false
+                soloGlobal = false
             },
         ) {
             FilaChips {
@@ -150,6 +157,12 @@ fun ApoyosScreen(
                     onClick = { sinGacha = !sinGacha },
                 )
                 ChipFiltro(
+                    texto = t(TX_PANTALLAS, "chip_solo_global"),
+                    seleccionado = soloGlobal,
+                    colores = ColoresGlobal,
+                    onClick = { soloGlobal = !soloGlobal },
+                )
+                ChipFiltro(
                     texto = if (descendente) "↓ 3★ → 1★" else "↑ 1★ → 3★",
                     seleccionado = true,
                     colores = ColoresTodas,
@@ -172,6 +185,7 @@ fun ApoyosScreen(
                         idioma = idioma,
                         compacta = compacta,
                         numeroSkills = modelo.skillsPorApoyo[carta.supportId]?.distinct()?.size,
+                        mostrarGlobal = true,
                     ) { onAbrirCarta(carta.supportId) }
                 }
             }
@@ -268,6 +282,44 @@ private fun EncabezadoCartaApoyo(carta: CartaApoyo, idioma: String, numeroSkills
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                /* Estado en el servidor global: la pastilla lo dice de un
+                   vistazo y debajo va la explicación con las fechas. */
+                val lanzada = carta.lanzadaEnGlobal()
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (lanzada) {
+                        Etiqueta(
+                            t(TX_PANTALLAS, "insignia_global"),
+                            ColoresGlobal.first(),
+                            Color.White,
+                        )
+                    } else {
+                        Etiqueta(
+                            t(TX_PANTALLAS, "insignia_solo_jp"),
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        if (lanzada) {
+                            t(TX_PANTALLAS, "lanzada_global", carta.releaseGlobal.orEmpty())
+                        } else {
+                            t(TX_PANTALLAS, "sin_global")
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val jp = carta.releaseJp
+                if (!jp.isNullOrBlank()) {
+                    Text(
+                        t(TX_PANTALLAS, "lanzada_jp", jp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

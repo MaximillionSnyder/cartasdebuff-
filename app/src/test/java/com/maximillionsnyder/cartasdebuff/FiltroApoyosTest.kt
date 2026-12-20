@@ -4,6 +4,8 @@ import com.maximillionsnyder.cartasdebuff.domain.CartaApoyo
 import com.maximillionsnyder.cartasdebuff.ui.cards.FiltroApoyos
 import com.maximillionsnyder.cartasdebuff.ui.cards.filtrarApoyos
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FiltroApoyosTest {
@@ -15,6 +17,8 @@ class FiltroApoyosTest {
         nombre: String,
         titulo: String = "",
         obtained: String = "gacha",
+        releaseJp: String? = null,
+        releaseGlobal: String? = null,
     ) = CartaApoyo(
         supportId = supportId,
         charId = supportId / 10,
@@ -25,6 +29,8 @@ class FiltroApoyosTest {
         name = mapOf("en" to nombre, "ja" to "$nombre-jp"),
         title = mapOf("en" to titulo),
         image = "https://example.invalid/$supportId.png",
+        releaseJp = releaseJp,
+        releaseGlobal = releaseGlobal,
     )
 
     /* Lista desordenada a propósito: 2★, 3★, 1★, 3★, 1★. */
@@ -114,5 +120,37 @@ class FiltroApoyosTest {
             listOf(2, 3),
             filtrarApoyos(lista, FiltroApoyos(sinGacha = true)).map { it.supportId },
         )
+    }
+
+    @Test
+    fun elFiltroSoloGlobalEscondeLasQueNoHanSalidoEnGlobal() {
+        /* Misma rareza a propósito: así el orden es por id y el test no depende
+           del orden por estrellas. La tercera tiene fecha de global futura: aún
+           no está lanzada y tampoco debe colarse. */
+        val lista = listOf(
+            carta(1, "speed", 3, "Global", releaseJp = "2021-01-01", releaseGlobal = "2025-06-26"),
+            carta(2, "speed", 3, "Solo JP", releaseJp = "2026-10-26"),
+            carta(3, "speed", 3, "Global futura", releaseJp = "2021-01-01", releaseGlobal = "2999-01-01"),
+        )
+        assertEquals(listOf(1, 2, 3), filtrarApoyos(lista, FiltroApoyos()).map { it.supportId })
+        assertEquals(
+            listOf(1),
+            filtrarApoyos(lista, FiltroApoyos(soloGlobal = true)).map { it.supportId },
+        )
+    }
+
+    @Test
+    fun lanzadaEnGlobalComparaLaFechaConHoy() {
+        val carta = carta(1, "speed", 3, "Global", releaseJp = "2022-01-01", releaseGlobal = "2026-12-20")
+        assertTrue(carta.lanzadaEnGlobal("2026-12-20"))
+        assertTrue(carta.lanzadaEnGlobal("2026-12-21"))
+        assertFalse(carta.lanzadaEnGlobal("2026-12-19"))
+
+        val soloJp = carta(2, "speed", 3, "Solo JP", releaseJp = "2026-10-26")
+        assertFalse(soloJp.lanzadaEnGlobal())
+        assertFalse(soloJp.lanzadaEnGlobal("2999-01-01"))
+
+        val fechaVacia = carta(3, "speed", 3, "Vacía", releaseGlobal = "  ")
+        assertFalse(fechaVacia.lanzadaEnGlobal("2999-01-01"))
     }
 }

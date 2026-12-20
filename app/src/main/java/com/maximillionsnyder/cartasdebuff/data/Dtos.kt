@@ -105,6 +105,8 @@ internal data class SupportCardDto(
     val name: Map<String, String?> = emptyMap(),
     val title: Map<String, String?> = emptyMap(),
     val image: String = "",
+    val releaseJp: String? = null,
+    val releaseGlobal: String? = null,
 )
 
 @Serializable
@@ -179,6 +181,8 @@ internal fun SupportCardDto.toDomain() = CartaApoyo(
     name = name,
     title = title,
     image = image,
+    releaseJp = releaseJp,
+    releaseGlobal = releaseGlobal,
 )
 
 internal fun ScenarioDto.toDomain() = Escenario(id = id, name = name, urlName = urlName)

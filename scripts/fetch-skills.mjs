@@ -228,6 +228,11 @@ function outputSupportCard(card) {
       tw: card.title_zh_tw ?? null,
     },
     image: `https://gametora.com/images/umamusume/supports/support_card_s_${card.support_id}.png`,
+    /* Fechas de salida en ISO (aaaa-mm-dd): la de Japón (`release`) y la del
+       servidor global (`release_en`, el de inglés). GameTora deja `release_en`
+       vacío mientras la carta solo existe en Japón. */
+    releaseJp: card.release ?? null,
+    releaseGlobal: card.release_en ?? null,
   };
 }
 

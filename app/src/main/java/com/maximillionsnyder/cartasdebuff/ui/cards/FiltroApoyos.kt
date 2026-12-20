@@ -12,6 +12,9 @@ data class FiltroApoyos(
     /* Las cartas de gacha son la mayoría (464 de 563): poder esconderlas deja a
        la vista las de evento, promoción y tienda, que son las escasas. */
     val sinGacha: Boolean = false,
+    /* Casi la mitad de las cartas (284 de 563) todavía no ha salido en el
+       servidor global; esconderlas deja solo las que ya se pueden conseguir. */
+    val soloGlobal: Boolean = false,
 )
 
 /* Orden por estrellas (1★→3★ o 3★→1★); el desempate por ID siempre es ascendente
@@ -31,10 +34,11 @@ fun filtrarApoyos(cartas: List<CartaApoyo>, filtro: FiltroApoyos): List<CartaApo
         val coincideTipo = filtro.tipo == "todos" || carta.type == filtro.tipo
         val coincideGacha = !filtro.sinGacha || carta.obtained != "gacha"
         val coincideEstrellas = filtro.estrellas == 0 || carta.rarity == filtro.estrellas
+        val coincideGlobal = !filtro.soloGlobal || carta.lanzadaEnGlobal()
         val coincideBusqueda = consulta.isBlank() ||
             carta.name.values.any { it?.contains(consulta, ignoreCase = true) == true } ||
             carta.title.values.any { it?.contains(consulta, ignoreCase = true) == true }
-        coincideTipo && coincideEstrellas && coincideGacha && coincideBusqueda
+        coincideTipo && coincideEstrellas && coincideGacha && coincideGlobal && coincideBusqueda
     }
     return filtradas.sortedWith(ordenApoyos(filtro.descendente))
 }

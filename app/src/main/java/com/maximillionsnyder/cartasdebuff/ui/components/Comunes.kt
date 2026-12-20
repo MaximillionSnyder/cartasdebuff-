@@ -57,6 +57,7 @@ import com.maximillionsnyder.cartasdebuff.domain.etiquetaRareza
 import com.maximillionsnyder.cartasdebuff.domain.etiquetaTipo
 import com.maximillionsnyder.cartasdebuff.domain.etiquetaTipoApoyo
 import com.maximillionsnyder.cartasdebuff.ui.i18n.LocalIdioma
+import com.maximillionsnyder.cartasdebuff.ui.i18n.TX_PANTALLAS
 import com.maximillionsnyder.cartasdebuff.ui.i18n.TX_UI
 import com.maximillionsnyder.cartasdebuff.ui.i18n.t
 import java.text.Collator
@@ -357,6 +358,9 @@ val ColoresOcultar = listOf(Color(0xFF455A64), Color(0xFF90A4AE))
 val ColoresOrden = listOf(Color(0xFF00695C), Color(0xFF4DB6AC))
 val ColoresFavorito = listOf(Color(0xFF8D6E00), Color(0xFFE0B400))
 val ColoresGacha = listOf(Color(0xFF4527A0), Color(0xFF7E57C2))
+/* Verde para "ya salió en el servidor global"; las que solo están en Japón
+   llevan la pastilla neutra de siempre. */
+val ColoresGlobal = listOf(Color(0xFF2E7D32), Color(0xFF66BB6A))
 
 /* Efectos de una condición: verde cuando suma, rojo cuando resta. */
 val ColoresEfectoSube = listOf(Color(0xFF2E7D32), Color(0xFF81C784))
@@ -549,6 +553,9 @@ fun FilaApoyo(
     insignia: String? = null,
     compacta: Boolean = false,
     numeroSkills: Int? = null,
+    /* Solo en la lista de apoyos: la ficha de skill ya lleva sus propias
+       insignias de hint/evento y ahí el estado de lanzamiento sobra. */
+    mostrarGlobal: Boolean = false,
     onClick: () -> Unit,
 ) {
     val relleno = if (compacta) 6.dp else 10.dp
@@ -581,6 +588,21 @@ fun FilaApoyo(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     EtiquetaTipoApoyo(carta.type)
+                    if (mostrarGlobal) {
+                        if (carta.lanzadaEnGlobal()) {
+                            Etiqueta(
+                                t(TX_PANTALLAS, "insignia_global"),
+                                ColoresGlobal.first(),
+                                Color.White,
+                            )
+                        } else {
+                            Etiqueta(
+                                t(TX_PANTALLAS, "insignia_solo_jp"),
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     if (!insignia.isNullOrBlank()) Etiqueta(insignia)
                     val cuantas = numeroSkills
                     if (cuantas != null) {
