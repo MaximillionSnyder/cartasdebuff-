@@ -41,7 +41,7 @@ internal data class ConditionDto(
 )
 
 @Serializable
-internal data class EffectDto(val type: Int = 0, val value: Int = 0)
+internal data class EffectDto(val type: Int = 0, val value: Int = 0, val target: Int? = null)
 
 @Serializable
 internal data class GeneVersionDto(
@@ -147,7 +147,7 @@ internal fun ConditionDto.toDomain() = GrupoCondicion(
     baseTime = baseTime,
     condition = condition,
     precondition = precondition,
-    effects = effects.map { Efecto(it.type, it.value) },
+    effects = effects.map { Efecto(it.type, it.value, it.target) },
 )
 
 internal fun GeneVersionDto.toDomain() = VersionGen(

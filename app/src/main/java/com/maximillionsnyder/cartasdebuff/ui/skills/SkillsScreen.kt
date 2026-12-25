@@ -19,7 +19,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_ACELERACION
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_ACELERACION_PROPIA
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_FATIGA
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_RUSHED
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_VELOCIDAD
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_VELOCIDAD_PROPIA
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_VISION
+import com.maximillionsnyder.cartasdebuff.domain.EFECTO_BAJAR
+import com.maximillionsnyder.cartasdebuff.domain.EFECTO_SUBIR
+import com.maximillionsnyder.cartasdebuff.domain.FiltroSkills
 import com.maximillionsnyder.cartasdebuff.domain.Modelo
+import com.maximillionsnyder.cartasdebuff.domain.coincideFiltros
 import com.maximillionsnyder.cartasdebuff.domain.etiquetaRareza
 import com.maximillionsnyder.cartasdebuff.domain.ordenarPorPuntaje
 import com.maximillionsnyder.cartasdebuff.domain.puntajeBusqueda
@@ -47,6 +58,7 @@ import com.maximillionsnyder.cartasdebuff.ui.components.EstadoVacioBusqueda
 import com.maximillionsnyder.cartasdebuff.ui.components.EstadoVacio
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaChips
 import com.maximillionsnyder.cartasdebuff.ui.components.FilaSkill
+import com.maximillionsnyder.cartasdebuff.ui.components.GrupoFiltros
 import com.maximillionsnyder.cartasdebuff.ui.components.ListaConArriba
 import com.maximillionsnyder.cartasdebuff.ui.components.PanelFiltros
 import com.maximillionsnyder.cartasdebuff.ui.components.SelectorIdioma
@@ -72,6 +84,28 @@ private val RAREZAS = listOf(
     Triple("evolucion", 4, ColoresEvolucion),
 )
 
+/* Subtipos que se enseñan al activar un chip: el id es el que guarda el filtro
+   y la clave da el texto en el idioma elegido. */
+private val SUBTIPOS_DEBUFF = listOf(
+    DEBUFF_VELOCIDAD to "chip_debuff_velocidad",
+    DEBUFF_FATIGA to "chip_debuff_fatiga",
+    DEBUFF_ACELERACION to "chip_debuff_aceleracion",
+    DEBUFF_VISION to "chip_debuff_vision",
+    DEBUFF_RUSHED to "chip_debuff_rushed",
+    DEBUFF_VELOCIDAD_PROPIA to "chip_debuff_velocidad_propia",
+    DEBUFF_ACELERACION_PROPIA to "chip_debuff_aceleracion_propia",
+)
+
+private val SUBTIPOS_VELOCIDAD = listOf(
+    EFECTO_SUBIR to "chip_velocidad_subir",
+    EFECTO_BAJAR to "chip_velocidad_bajar",
+)
+
+private val SUBTIPOS_ACELERACION = listOf(
+    EFECTO_SUBIR to "chip_aceleracion_subir",
+    EFECTO_BAJAR to "chip_aceleracion_bajar",
+)
+
 @Composable
 fun SkillsScreen(
     modelo: Modelo,
@@ -85,8 +119,11 @@ fun SkillsScreen(
     var busqueda by rememberSaveable { mutableStateOf("") }
     var rarezaFiltro by rememberSaveable { mutableStateOf("todas") }
     var soloDebuff by rememberSaveable { mutableStateOf(false) }
+    var tiposDebuff by rememberSaveable { mutableStateOf(listOf<String>()) }
     var soloVelocidad by rememberSaveable { mutableStateOf(false) }
+    var tiposVelocidad by rememberSaveable { mutableStateOf(listOf<String>()) }
     var soloAceleracion by rememberSaveable { mutableStateOf(false) }
+    var tiposAceleracion by rememberSaveable { mutableStateOf(listOf<String>()) }
     var ocultarSinEn by rememberSaveable { mutableStateOf(false) }
     var fuentes by rememberSaveable { mutableStateOf(listOf<String>()) }
     var alfabetico by rememberSaveable { mutableStateOf(false) }
@@ -99,33 +136,22 @@ fun SkillsScreen(
     val consulta = busqueda.trim()
     /* Se aplican los filtros de chips y, si hay texto, la búsqueda tolerante.
        El puntaje se calcula una sola vez por skill y se conserva para ordenar
-       por relevancia. */
+       por relevancia. Los subtipos solo cuentan con su chip padre encendido. */
+    val filtro = FiltroSkills(
+        rareza = rarezaFiltro,
+        soloDebuff = soloDebuff,
+        tiposDebuff = if (soloDebuff) tiposDebuff else emptyList(),
+        soloVelocidad = soloVelocidad,
+        tiposVelocidad = if (soloVelocidad) tiposVelocidad else emptyList(),
+        soloAceleracion = soloAceleracion,
+        tiposAceleracion = if (soloAceleracion) tiposAceleracion else emptyList(),
+        ocultarSinEn = ocultarSinEn,
+        fuentes = fuentes,
+    )
     val resultados = modelo.skills.mapNotNull { skill ->
-        val coincideRareza = when (rarezaFiltro) {
-            "normal" -> skill.rarity == 1
-            "rara" -> skill.rarity == 2
-            "unica" -> skill.rarity == 3 || skill.rarity == 5
-            "evolucion" -> skill.rarity == 4 || skill.rarity == 6
-            else -> true
-        }
-        val coincideDebuff = !soloDebuff || "dbf" in skill.types
-        val coincideEfecto = (!soloVelocidad || skill.daVelocidad) && (!soloAceleracion || skill.daAceleracion)
-        val coincideLanzamiento = !ocultarSinEn || "en" !in skill.unreleased
-        val coincideFuente = fuentes.isEmpty() || fuentes.any { fuente ->
-            when (fuente) {
-                "char" -> skill.sources.characterCards.isNotEmpty()
-                "char_e" -> skill.sources.characterEvents.isNotEmpty()
-                "sup_hint" -> skill.sources.supportHints.isNotEmpty()
-                "sup_e" -> skill.sources.supportEvents.isNotEmpty()
-                "sce_e" -> skill.sources.scenarioEvents.isNotEmpty()
-                else -> true
-            }
-        }
+        if (!coincideFiltros(skill, filtro)) return@mapNotNull null
         val coincideFavorito = !soloFavoritos || skill.id.toString() in favoritos
-        if (!(coincideRareza && coincideDebuff && coincideEfecto &&
-                coincideLanzamiento && coincideFuente && coincideFavorito)) {
-            return@mapNotNull null
-        }
+        if (!coincideFavorito) return@mapNotNull null
         val puntaje = when {
             consulta.isBlank() -> 0
             /* El id exacto sigue funcionando como atajo y encabeza el resultado. */
@@ -146,12 +172,7 @@ fun SkillsScreen(
     }
 
     /* Cuántos filtros hay puestos: lo que muestra la pastilla del panel. */
-    val filtrosActivos = (if (rarezaFiltro != "todas") 1 else 0) +
-        (if (soloDebuff) 1 else 0) +
-        (if (soloVelocidad) 1 else 0) +
-        (if (soloAceleracion) 1 else 0) +
-        (if (ocultarSinEn) 1 else 0) +
-        fuentes.size
+    val filtrosActivos = filtro.activos
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -178,8 +199,11 @@ fun SkillsScreen(
             onLimpiar = {
                 rarezaFiltro = "todas"
                 soloDebuff = false
+                tiposDebuff = emptyList()
                 soloVelocidad = false
+                tiposVelocidad = emptyList()
                 soloAceleracion = false
+                tiposAceleracion = emptyList()
                 ocultarSinEn = false
                 fuentes = emptyList()
             },
@@ -203,20 +227,92 @@ fun SkillsScreen(
                     texto = t(TX_PANTALLAS, "chip_debuff"),
                     seleccionado = soloDebuff,
                     colores = ColoresDebuff,
-                    onClick = { soloDebuff = !soloDebuff },
+                    onClick = {
+                        soloDebuff = !soloDebuff
+                        if (!soloDebuff) tiposDebuff = emptyList()
+                    },
                 )
                 ChipFiltro(
                     texto = t(TX_PANTALLAS, "chip_velocidad"),
                     seleccionado = soloVelocidad,
                     colores = ColoresVelocidad,
-                    onClick = { soloVelocidad = !soloVelocidad },
+                    onClick = {
+                        soloVelocidad = !soloVelocidad
+                        if (!soloVelocidad) tiposVelocidad = emptyList()
+                    },
                 )
                 ChipFiltro(
                     texto = t(TX_PANTALLAS, "chip_aceleracion"),
                     seleccionado = soloAceleracion,
                     colores = ColoresAceleracion,
-                    onClick = { soloAceleracion = !soloAceleracion },
+                    onClick = {
+                        soloAceleracion = !soloAceleracion
+                        if (!soloAceleracion) tiposAceleracion = emptyList()
+                    },
                 )
+            }
+            /* Al activar un chip de estos, debajo salen sus subtipos. Son chips
+               multiselección con OR: con dos marcados quedan las skills que
+               tengan cualquiera de los dos efectos. */
+            if (soloDebuff) {
+                GrupoFiltros(t(TX_PANTALLAS, "grupo_tipo_debuff")) {
+                    FilaChips {
+                        for ((id, clave) in SUBTIPOS_DEBUFF) {
+                            ChipFiltro(
+                                texto = t(TX_PANTALLAS, clave),
+                                seleccionado = id in tiposDebuff,
+                                colores = ColoresDebuff,
+                                onClick = {
+                                    tiposDebuff = if (id in tiposDebuff) {
+                                        tiposDebuff - id
+                                    } else {
+                                        tiposDebuff + id
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            if (soloVelocidad) {
+                GrupoFiltros(t(TX_PANTALLAS, "grupo_tipo_velocidad")) {
+                    FilaChips {
+                        for ((id, clave) in SUBTIPOS_VELOCIDAD) {
+                            ChipFiltro(
+                                texto = t(TX_PANTALLAS, clave),
+                                seleccionado = id in tiposVelocidad,
+                                colores = ColoresVelocidad,
+                                onClick = {
+                                    tiposVelocidad = if (id in tiposVelocidad) {
+                                        tiposVelocidad - id
+                                    } else {
+                                        tiposVelocidad + id
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            if (soloAceleracion) {
+                GrupoFiltros(t(TX_PANTALLAS, "grupo_tipo_aceleracion")) {
+                    FilaChips {
+                        for ((id, clave) in SUBTIPOS_ACELERACION) {
+                            ChipFiltro(
+                                texto = t(TX_PANTALLAS, clave),
+                                seleccionado = id in tiposAceleracion,
+                                colores = ColoresAceleracion,
+                                onClick = {
+                                    tiposAceleracion = if (id in tiposAceleracion) {
+                                        tiposAceleracion - id
+                                    } else {
+                                        tiposAceleracion + id
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
             }
             FilaChips {
                 for ((id, clave, colores) in FUENTES) {

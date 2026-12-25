@@ -64,6 +64,93 @@ val TX_PANTALLAS = Textos(
             "ko" to "가속",
             "tw" to "加速",
         ),
+        /* Subtipos de los chips de efecto: solo se enseñan cuando su chip padre
+           está activo. En Debuff, «propia» distingue los que caen sobre el
+           propio corredor; los demás son debuffs sobre rivales. */
+        "grupo_tipo_debuff" to mapOf(
+            "en" to "Debuff type",
+            "ja" to "デバフの種類",
+            "ko" to "디버프 종류",
+            "tw" to "減益類型",
+        ),
+        "chip_debuff_velocidad" to mapOf(
+            "en" to "Lower velocity",
+            "ja" to "速度を下げる",
+            "ko" to "속도 감소",
+            "tw" to "降低速度",
+        ),
+        "chip_debuff_fatiga" to mapOf(
+            "en" to "Increase fatigue",
+            "ja" to "持久力を減らす",
+            "ko" to "지구력 감소",
+            "tw" to "降低持久力",
+        ),
+        "chip_debuff_aceleracion" to mapOf(
+            "en" to "Lower acceleration",
+            "ja" to "加速力を下げる",
+            "ko" to "가속력 감소",
+            "tw" to "降低加速力",
+        ),
+        "chip_debuff_vision" to mapOf(
+            "en" to "Narrow field of view",
+            "ja" to "視野を狭める",
+            "ko" to "시야 좁히기",
+            "tw" to "縮小視野",
+        ),
+        "chip_debuff_rushed" to mapOf(
+            "en" to "Prolong rushed",
+            "ja" to "掛かりを長引かせる",
+            "ko" to "흥분 상태 연장",
+            "tw" to "延長暴衝狀態",
+        ),
+        "chip_debuff_velocidad_propia" to mapOf(
+            "en" to "Lower own speed",
+            "ja" to "自分のスピードを下げる",
+            "ko" to "자신의 스피드 감소",
+            "tw" to "降低自身速度",
+        ),
+        "chip_debuff_aceleracion_propia" to mapOf(
+            "en" to "Lower own acceleration",
+            "ja" to "自分の加速力を下げる",
+            "ko" to "자신의 가속력 감소",
+            "tw" to "降低自身加速力",
+        ),
+        "grupo_tipo_velocidad" to mapOf(
+            "en" to "Velocity type",
+            "ja" to "速度の種類",
+            "ko" to "속도 종류",
+            "tw" to "速度類型",
+        ),
+        "chip_velocidad_subir" to mapOf(
+            "en" to "Increase velocity",
+            "ja" to "速度を上げる",
+            "ko" to "속도 증가",
+            "tw" to "提高速度",
+        ),
+        "chip_velocidad_bajar" to mapOf(
+            "en" to "Lower velocity",
+            "ja" to "速度を下げる",
+            "ko" to "속도 감소",
+            "tw" to "降低速度",
+        ),
+        "grupo_tipo_aceleracion" to mapOf(
+            "en" to "Acceleration type",
+            "ja" to "加速の種類",
+            "ko" to "가속 종류",
+            "tw" to "加速類型",
+        ),
+        "chip_aceleracion_subir" to mapOf(
+            "en" to "Increase acceleration",
+            "ja" to "加速力を上げる",
+            "ko" to "가속력 증가",
+            "tw" to "提高加速力",
+        ),
+        "chip_aceleracion_bajar" to mapOf(
+            "en" to "Lower acceleration",
+            "ja" to "加速力を下げる",
+            "ko" to "가속력 감소",
+            "tw" to "降低加速力",
+        ),
         "fuente_personaje" to mapOf(
             "en" to "Character",
             "ja" to "キャラクター",

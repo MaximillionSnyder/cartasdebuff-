@@ -19,7 +19,10 @@ fun Map<String, String?>.texto(idioma: String): String? =
         ?: this["en"]?.takeIf { it.isNotBlank() }
         ?: this["ja"]?.takeIf { it.isNotBlank() }
 
-data class Efecto(val type: Int, val value: Int)
+/* `target` es a quién afecta el efecto: nulo cuando es al propio corredor y un
+   código de objetivo (los rivales de delante, de detrás, todos...) cuando es a
+   otros. Se guarda para separar los debuffs propios de los de rivales. */
+data class Efecto(val type: Int, val value: Int, val target: Int? = null)
 
 data class GrupoCondicion(
     val baseTime: Long?,
@@ -83,6 +86,44 @@ data class Skill(
 
     val daAceleracion: Boolean = conditions.any { grupo ->
         grupo.effects.any { it.value > 0 && (it.type == 31 || it.type == 48) }
+    }
+
+    /* Efectos que quitan velocidad (21) o aceleración (31), sea a un rival o al
+       propio corredor. Son la base de los subtipos de los filtros Velocidad y
+       Aceleración; el chip padre enseña las dos direcciones y los subtipos
+       eligen una. */
+    val bajaVelocidad: Boolean = conditions.any { grupo ->
+        grupo.effects.any { it.type == 21 && it.value < 0 }
+    }
+
+    val bajaAceleracion: Boolean = conditions.any { grupo ->
+        grupo.effects.any { it.type == 31 && it.value < 0 }
+    }
+
+    /* Qué tipos de debuff aplica la skill según sus efectos. Los códigos son
+       los de GameTora: 21 baja velocidad, 9 aumenta la fatiga (valor negativo),
+       31 baja aceleración, 8 reduce el campo de visión, 13 alarga el estado
+       «rushed» y 1 baja la estadística de velocidad. El `target` separa lo que
+       cae sobre rivales de lo que cae sobre uno mismo; los subtipos de la
+       pantalla se apoyan en estos ids. */
+    val tiposDebuff: Set<String> = buildSet {
+        for (grupo in conditions) {
+            for (efecto in grupo.effects) {
+                val tipo = efecto.type
+                val valor = efecto.value
+                val aRival = efecto.target != null
+                when {
+                    tipo == 21 && valor < 0 && aRival -> add(DEBUFF_VELOCIDAD)
+                    tipo == 9 && valor < 0 && aRival -> add(DEBUFF_FATIGA)
+                    tipo == 31 && valor < 0 && aRival -> add(DEBUFF_ACELERACION)
+                    tipo == 8 && valor < 0 && aRival -> add(DEBUFF_VISION)
+                    tipo == 13 && valor > 0 && aRival -> add(DEBUFF_RUSHED)
+                    (tipo == 1 && valor < 0) || (tipo == 21 && valor < 0) ->
+                        add(DEBUFF_VELOCIDAD_PROPIA)
+                    tipo == 31 && valor < 0 -> add(DEBUFF_ACELERACION_PROPIA)
+                }
+            }
+        }
     }
 }
 

@@ -6,6 +6,13 @@ import com.maximillionsnyder.cartasdebuff.data.SkillDto
 import com.maximillionsnyder.cartasdebuff.data.SupportCardDto
 import com.maximillionsnyder.cartasdebuff.data.jsonParser
 import com.maximillionsnyder.cartasdebuff.data.toDomain
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_ACELERACION
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_ACELERACION_PROPIA
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_FATIGA
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_RUSHED
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_VELOCIDAD
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_VELOCIDAD_PROPIA
+import com.maximillionsnyder.cartasdebuff.domain.DEBUFF_VISION
 import com.maximillionsnyder.cartasdebuff.domain.texto
 import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
@@ -70,6 +77,45 @@ class DatosTest {
         val dominio = skills.map { it.toDomain() }
         assertEquals(1301, dominio.count { it.daVelocidad })
         assertEquals(389, dominio.count { it.daAceleracion })
+    }
+
+    @Test
+    fun direccionDeVelocidadYAceleracion() {
+        /* El chip padre de Velocidad/Aceleración deja pasar las dos direcciones;
+           sus subtipos separan subir de bajar. 27 skills suben y bajan velocidad
+           a la vez (por ejemplo, robar velocidad a un rival), así que la unión
+           no es la suma. */
+        val dominio = skills.map { it.toDomain() }
+        assertEquals(54, dominio.count { it.bajaVelocidad })
+        assertEquals(1328, dominio.count { it.daVelocidad || it.bajaVelocidad })
+        assertEquals(9, dominio.count { it.bajaAceleracion })
+        assertEquals(398, dominio.count { it.daAceleracion || it.bajaAceleracion })
+    }
+
+    @Test
+    fun subtiposDeDebuff() {
+        /* Los siete subtipos cubren las 79 skills con la etiqueta dbf sin dejar
+           ninguna fuera. Dos skills (201021 y 201022) hacen a la vez fatiga y
+           aceleración; los dos debuffs propios van en su subtipo aparte. */
+        val dominio = skills.map { it.toDomain() }
+        val debuffs = dominio.filter { "dbf" in it.types }
+        assertEquals(79, debuffs.size)
+        assertEquals(35, debuffs.count { DEBUFF_VELOCIDAD in it.tiposDebuff })
+        assertEquals(29, debuffs.count { DEBUFF_FATIGA in it.tiposDebuff })
+        assertEquals(6, debuffs.count { DEBUFF_ACELERACION in it.tiposDebuff })
+        assertEquals(5, debuffs.count { DEBUFF_VISION in it.tiposDebuff })
+        assertEquals(4, debuffs.count { DEBUFF_RUSHED in it.tiposDebuff })
+        assertEquals(1, debuffs.count { DEBUFF_VELOCIDAD_PROPIA in it.tiposDebuff })
+        assertEquals(1, debuffs.count { DEBUFF_ACELERACION_PROPIA in it.tiposDebuff })
+        assertTrue(debuffs.all { it.tiposDebuff.isNotEmpty() })
+        assertEquals(
+            listOf(201021, 201022),
+            debuffs
+                .filter { DEBUFF_FATIGA in it.tiposDebuff && DEBUFF_ACELERACION in it.tiposDebuff }
+                .map { it.id },
+        )
+        assertEquals(setOf(DEBUFF_VELOCIDAD_PROPIA), debuffs.first { it.id == 300151 }.tiposDebuff)
+        assertEquals(setOf(DEBUFF_ACELERACION_PROPIA), debuffs.first { it.id == 300161 }.tiposDebuff)
     }
 
     @Test
